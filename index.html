@@ -88,6 +88,12 @@ input:focus{border-color:var(--blue);outline:none}
 .dot.known{background:var(--ok)}.dot.unknown{background:var(--no)}.dot.new{background:var(--yel)}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
+.wr{display:flex;gap:8px;margin:0 0 12px}.wr input{flex:1;min-width:0}.wr .btn{width:auto;margin:0;padding:12px 16px;font-size:15px}
+#res:empty{display:none}
+#res{margin:0 0 12px;padding:14px 16px;border-radius:20px;background:var(--panel);border:1px solid var(--line)}
+.sc{display:flex;gap:14px;align-items:center}.sc>b{font-size:40px;letter-spacing:-.03em;line-height:1}.sc span{display:block;color:var(--mut);font-size:14px}
+.iss{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:8px}.iss li{font-size:16px}.iss s{color:var(--no)}.iss span{color:var(--mut);font-size:14px}
+.fx{margin:10px 0 0;font-size:16px}
 @media (prefers-reduced-motion:reduce){.inner{transition:none}}
 </style>
 </head>
@@ -156,16 +162,18 @@ function studyHTML(){
   const fl=w[S.front]?S.front:"en",f=w[fl];
   const back=[{t:w.en,l:"en"},{t:w.ru,l:"ru"},{t:w.uz,l:"uz"}].filter(x=>x.t&&x.l!==fl);
   cur={f,fl,back};
+  const sent=mode==="review"?`<div class="wr"><input id="sn" placeholder="Bu soʻz bilan inglizcha gap yozing" autocapitalize="sentences" autocomplete="off" spellcheck="false"><button class="btn pri" data-check>Tekshirish</button></div><div id="res"></div>`:"";
   return `<div class="prog"><span>${mode==="review"?"Takrorlash":"Yangi soʻzlar"}</span><span>${tot-queue.length+1} / ${tot}</span></div>
   <div class="stage"><div class="ghost"></div><div class="card" id="card"><div class="inner">
     <div class="face front"><div class="word">${esc(f)}</div><div class="tap">Tarjimasi uchun bosing</div></div>
-    <div class="face back"><div class="word">${esc(back[0]?back[0].t:"")}</div>${back[1]?`<div class="sub">${esc(back[1].t)}</div>`:""}</div>
+    <div class="face back"><div class="word">${esc(back[0]?back[0].t:"")}</div>${back[1]?`<div class="sub">${esc(back[1].t)}</div>`:""}${w.syn?`<div class="sub" style="font-size:18px">Sinonim: ${esc(w.syn)}</div>`:""}</div>
   </div><div class="ov ov-ok">Bilaman</div><div class="ov ov-no">Bilmayman</div></div></div>
-  <div class="acts"><button class="btn no" data-dir="-1">Bilmayman</button><button class="sp" data-say aria-label="Talaffuzni eshitish">${I.spk}</button><button class="btn ok" data-dir="1">Bilaman</button></div>
+  ${sent}<div class="acts"><button class="btn no" data-dir="-1">Bilmayman</button><button class="sp" data-say aria-label="Talaffuzni eshitish">${I.spk}</button><button class="btn ok" data-dir="1">Bilaman</button></div>
   <p class="hint">Chapga surish: bilmayman. Oʻngga surish: bilaman.</p>`}
 
 function addHTML(){return `<h1>Yangi soʻz</h1><form id="f" autocomplete="off">
   <label>Inglizcha<input name="en" required autocapitalize="none" spellcheck="false"></label>
+  <label>Sinonim (inglizcha, ixtiyoriy)<input name="syn" autocapitalize="none" spellcheck="false" placeholder="masalan: big, large"></label>
   <label>Ruscha<input name="ru" lang="ru"></label>
   <label>Oʻzbekcha<input name="uz"></label>
   <button class="btn pri" type="submit">Qoʻshish</button></form>
@@ -175,7 +183,7 @@ function histHTML(){
   const F=[["unknown","Bilmagan"],["known","Bilgan"],["new","Yangi"],["all","Hammasi"]];
   const list=hf==="all"?S.words:S.words.filter(w=>w.s===hf);
   const un=cnt("unknown");
-  const rows=list.map(w=>`<div class="row"><b><i class="dot ${w.s}"></i>${esc(w.en)}</b><span>${esc([w.ru,w.uz].filter(Boolean).join(", "))}</span>
+  const rows=list.map(w=>`<div class="row"><b><i class="dot ${w.s}"></i>${esc(w.en)}</b><span>${esc([w.ru,w.uz].filter(Boolean).join(", ")+(w.syn?" ≈ "+w.syn:""))}</span>
    <button class="x" data-del="${w.id}" aria-label="Oʻchirish">×</button>
    <div class="ra"><button class="mini" data-hsay="${w.id}" data-l="en">${I.spk}EN</button>${w.ru?`<button class="mini" data-hsay="${w.id}" data-l="ru">${I.spk}RU</button>`:""}
    ${w.s!=="known"?`<button class="mini" data-set="${w.id}" data-s="known">Bildim</button>`:""}${w.s!=="unknown"?`<button class="mini" data-set="${w.id}" data-s="unknown">Bilmadim</button>`:""}</div></div>`).join("");
@@ -193,9 +201,9 @@ function render(){
   m.innerHTML=tab==="home"?homeHTML():tab==="study"?studyHTML():tab==="add"?addHTML():histHTML();
   busy=false;
   if(tab==="study")bindCard();
-  if(tab==="add")$("#f").onsubmit=e=>{e.preventDefault();const d=new FormData(e.target),en=(d.get("en")||"").trim(),ru=(d.get("ru")||"").trim(),uz=(d.get("uz")||"").trim();
+  if(tab==="add")$("#f").onsubmit=e=>{e.preventDefault();const d=new FormData(e.target),en=(d.get("en")||"").trim(),ru=(d.get("ru")||"").trim(),uz=(d.get("uz")||"").trim(),syn=(d.get("syn")||"").trim();
     if(!en||(!ru&&!uz)){toast("Tarjima kiriting");return}
-    S.words.push({id:Date.now()+Math.random(),en,ru,uz,s:"new"});save();e.target.reset();e.target.en.focus();toast("Qoʻshildi");$("#tot").textContent=`Jami: ${S.words.length} ta soʻz. Inglizcha va kamida bitta tarjima kerak.`}}
+    S.words.push({id:Date.now()+Math.random(),en,ru,uz,syn,s:"new"});save();e.target.reset();e.target.en.focus();toast("Qoʻshildi");$("#tot").textContent=`Jami: ${S.words.length} ta soʻz. Inglizcha va kamida bitta tarjima kerak.`}}
 function setTab(t){tab=t;if(t==="study")syncNew();render();$("#main").scrollTop=0}
 
 function bindCard(){
@@ -216,6 +224,46 @@ function decide(dir){
   if(dir>0){w.s="known";sess.k++}else{w.s="unknown";sess.u++;if(cur)speak(cur.f,cur.fl)}
   touch();queue.shift();save();setTimeout(render,270);
 }
+const norm=t=>t.toLowerCase().replace(/[^a-z' ]/g," ");
+function usesWord(sent,target){
+  const toks=norm(sent).split(/\s+/).filter(Boolean),ws=norm(target).split(/\s+/).filter(Boolean);
+  return ws.length>0&&ws.every(t=>{const st=t.replace(/[ey]$/,"");return toks.some(k=>k===t||(st.length>=3&&k.startsWith(st)&&k.length<=t.length+4))});
+}
+function localCheck(t){
+  const m=[];t=t.trim();
+  if(!/^[A-Z]/.test(t))m.push({message:"Gap bosh harf bilan boshlanishi kerak.",bad:t.slice(0,1),rep:t.slice(0,1).toUpperCase()});
+  if(!/[.!?]$/.test(t))m.push({message:"Gap oxirida nuqta (. ! ?) kerak.",bad:"",rep:""});
+  if(/\bi\b/.test(t))m.push({message:"“I” har doim bosh harf bilan yoziladi.",bad:"i",rep:"I"});
+  const dup=t.match(/\b(\w+)\s+\1\b/i);if(dup)m.push({message:"Soʻz ikki marta takrorlangan.",bad:dup[0],rep:dup[1]});
+  const an=t.match(/\ba\s+(?!one|once)[aeio]\w*/i);if(an)m.push({message:"Unli tovushdan oldin “an” ishlatiladi.",bad:an[0],rep:an[0].replace(/^a/i,"an")});
+  return m;
+}
+async function checkSentence(){
+  const w=S.words.find(a=>a.id===queue[0]),el=$("#sn"),box=$("#res");
+  const s=el?(el.value||"").trim():"";
+  if(!w||!box)return;
+  if(!s){toast("Avval gap yozing");return}
+  box.innerHTML='<p class="mut" style="margin:0">Tekshirilmoqda...</p>';
+  let issues=[],fixed="",online=true;
+  try{
+    const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
+    const r=await fetch("https://api.languagetool.org/v2/check",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({text:s,language:"en-US"}),signal:ac.signal});
+    clearTimeout(tm);if(!r.ok)throw 0;
+    const j=await r.json();
+    issues=j.matches.map(m=>({message:m.message,bad:s.substr(m.offset,m.length),rep:(m.replacements[0]||{}).value||"",o:m.offset,l:m.length}));
+    fixed=s;issues.filter(x=>x.rep).sort((a,b)=>b.o-a.o).forEach(x=>{fixed=fixed.slice(0,x.o)+x.rep+fixed.slice(x.o+x.l)});
+  }catch(e){online=false;issues=localCheck(s)}
+  if(queue[0]!==w.id||!$("#res"))return;
+  const n=s.split(/\s+/).length;
+  let g=Math.max(0,100-(online?25:15)*issues.length);if(n<4)g=Math.min(g,60);
+  const tu=usesWord(s,w.en),su=!tu&&(w.syn||"").split(",").some(x=>x.trim()&&usesWord(s,x.trim()));
+  const f=Math.round(tu?g:su?g*.7:g*.5),c=f>=80?"var(--ok)":f>=50?"var(--ink)":"var(--no)";
+  box.innerHTML=`<div class="sc"><b style="color:${c}">${f}%</b><div><strong>${f>=80?"Juda yaxshi":f>=50?"Yomon emas":"Yana urinib koʻring"}</strong><span>Grammatika: ${g}%. Soʻz: ${tu?"ishlatildi":su?"faqat sinonim ishlatildi":"ishlatilmadi"}.${n<4?" Gap juda qisqa.":""}</span></div></div>
+  ${tu?"":`<p class="fx">Kerakli soʻz: <b>${esc(w.en)}</b></p>`}
+  ${issues.length?`<ul class="iss">${issues.slice(0,4).map(x=>`<li>${x.bad?`<s>${esc(x.bad)}</s> ${x.rep?`→ <b>${esc(x.rep)}</b>`:""}<br>`:""}<span>${esc(x.message)}</span></li>`).join("")}</ul>`:`<p class="mut" style="margin:10px 0 0">Xato topilmadi.</p>`}
+  ${fixed&&fixed!==s?`<p class="fx">Toʻgʻrilangan: <b>${esc(fixed)}</b></p>`:""}
+  ${online?"":`<p class="hint" style="text-align:left">Internet yoʻq: oddiy tekshiruv ishladi.</p>`}`;
+}
 const W=id=>S.words.find(a=>String(a.id)===id);
 document.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t)return;const d=t.dataset;
@@ -223,6 +271,7 @@ document.addEventListener("click",e=>{
   else if(d.tab)setTab(d.tab);
   else if(d.go)setTab(d.go);
   else if(d.dir)decide(+d.dir);
+  else if("check" in d)checkSentence();
   else if("say" in d){const c=$("#card");if(c&&cur){const fl=c.classList.contains("flip");const b=cur.back[0];fl&&b?speak(b.t,b.l):speak(cur.f,cur.fl)}}
   else if(d.start){startSession(d.start);tab="study";render()}
   else if(d.hsay){const w=W(d.hsay);if(w)speak(w[d.l],d.l)}
@@ -232,9 +281,10 @@ document.addEventListener("click",e=>{
   else if("themeToggle" in d){S.theme=eff()==="dark"?"light":"dark";save();applyTheme()}
   else if("install" in d){if(dp){dp.prompt();dp.userChoice.finally(()=>{dp=null;render()})}}
   else if("reset" in d){if(confirm("Barcha soʻzlar yangi holatiga qaytariladi. Davom etasizmi?")){S.words.forEach(w=>w.s="new");save();startSession("new");render()}}
-  else if("export" in d){try{navigator.clipboard.writeText(S.words.map(w=>[w.en,w.ru,w.uz].join(" ; ")).join("\n"));toast("Nusxalandi")}catch(x){toast("Nusxalab boʻlmadi")}}
+  else if("export" in d){try{navigator.clipboard.writeText(S.words.map(w=>[w.en,w.ru,w.uz,w.syn||""].join(" ; ")).join("\n"));toast("Nusxalandi")}catch(x){toast("Nusxalab boʻlmadi")}}
 });
 document.addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&e.target.id==="sn"){checkSentence();return}
   if(tab!=="study"||/INPUT/.test(document.activeElement.tagName))return;
   if(e.key==="ArrowRight")decide(1);else if(e.key==="ArrowLeft")decide(-1);
   else if(e.key===" "){const c=$("#card");if(c){e.preventDefault();c.classList.toggle("flip")}}
